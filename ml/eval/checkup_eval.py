@@ -8,6 +8,8 @@ what ships.
   py -3.14 ml\\eval\\checkup_eval.py sample   draws and freezes the evaluation recordings -> data/derived/checkup/eval_set.json
   (two raters mark start and end in tools/label-checkup.html -> data/derived/checkup/labels_<rater>.json)
   py -3.14 ml\\eval\\checkup_eval.py score    runs the app's timing once and writes data/derived/checkup/result.json
+  py -3.14 ml\\eval\\checkup_eval.py stopwatch [log.csv]   study A, phone vs two stopwatches
+                                             (docs/checkup-stopwatch-study/README.md; default data/derived/checkup/stopwatch-log.csv)
 
 Data (git-ignored, never committed): data/raw/sit2stand (Stanford sit2stand, npj Digital Medicine 2023; no licence
 stated: evaluation only) and data/raw/kinecal (PhysioNet, CC0).
@@ -275,6 +277,39 @@ def score() -> dict[str, Any]:
     return report
 
 
+STUDY_A_RULES = {"sts5": {"icc": 0.90, "mae": 0.5}, "tug": {"icc": 0.85, "mae": 1.0}, "sts30": {"count_exact": 0.90}}
+
+
+def stopwatch(path: Path) -> dict[str, Any]:
+    """Study A: the app on a phone vs two stopwatches; rule fixed in docs/checkup-stopwatch-study/README.md."""
+    with path.open(encoding="utf-8", newline="") as f:
+        rows = list(csv.DictReader(f))
+    num = lambda s: float(s) if (s or "").strip() else None  # noqa: E731
+    report: dict[str, Any] = {}
+    for kind, rule in STUDY_A_RULES.items():
+        trials = [(num(r["app"]), num(r["rater_a"]), num(r["rater_b"]), r["person"]) for r in rows if r["test"] == kind]
+        timed = [t for t in trials if t[1] is not None and t[2] is not None]  # both raters timed it
+        if not timed:
+            continue
+        got = [t for t in timed if t[0] is not None]
+        block: dict[str, Any] = {"trials": len(timed), "people": len({t[3] for t in timed}),
+                                 "app_result_rate": round(len(got) / len(timed), 3)}
+        enough = len(timed) >= 15 and block["people"] >= 3 and block["app_result_rate"] >= 0.80
+        if kind == "sts30":
+            agreed = [t for t in got if t[1] == t[2]]
+            block["rater_disagreements"] = len(got) - len(agreed)
+            block["count_exact"] = round(float(np.mean([t[0] == t[1] for t in agreed])), 3) if agreed else 0.0
+            block["passes"] = enough and block["count_exact"] >= rule["count_exact"]
+        elif len(got) >= 3:
+            block |= agreement([t[0] for t in got], [(t[1] + t[2]) / 2 for t in got])
+            block["raters"] = agreement([t[1] for t in timed], [t[2] for t in timed])
+            block["passes"] = enough and block["icc21"] >= rule["icc"] and block["mae_s"] <= rule["mae"]
+        else:
+            block["passes"] = False
+        report[kind] = block
+    return report
+
+
 def main(argv: list[str]) -> int:
     OUT.mkdir(parents=True, exist_ok=True)
     if argv[:1] == ["frames"]:
@@ -284,6 +319,11 @@ def main(argv: list[str]) -> int:
         print({k: len(v) for k, v in frozen.items() if isinstance(v, list)})
     elif argv[:1] == ["score"]:
         print(json.dumps(score(), indent=1))
+    elif argv[:1] == ["stopwatch"]:
+        log = Path(argv[1]) if len(argv) > 1 else OUT / "stopwatch-log.csv"
+        result = stopwatch(log)
+        (OUT / "stopwatch_result.json").write_text(json.dumps(result, indent=2), encoding="utf-8")
+        print(json.dumps(result, indent=1))
     else:
         print(__doc__)
     return 0

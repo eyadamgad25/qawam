@@ -436,10 +436,11 @@ function CheckupCamera({
   async function startCamera() {
     setError(null);
     // spoken inside the tap: iPhones (and some Android browsers) block speech that first starts after an await
+    // the whole instruction comes now, so "go" is one word and the person starts on it, as with a clinic stopwatch
     speakAr(
       tr(
-        'اجلس على الكرسي وأنت على جانب الكاميرا',
-        'Sit on the chair, side-on to the camera',
+        `اجلس على الكرسي وأنت على جانب الكاميرا. عند كلمة ابدأ، ${TEST_COPY[kind].goAr}`,
+        'Sit on the chair, side-on to the camera. Start when you hear "go".',
       ),
     );
     try {
@@ -504,7 +505,7 @@ function CheckupCamera({
           setCount(0);
           setElapsed(0);
           setPhase('testing');
-          speakAr(tr(`ابدأ. ${TEST_COPY[kind].goAr}`, 'Go'));
+          speakAr(tr('ابدأ', 'Go'));
         }
       }, k * 1000);
       timersRef.current.push(id);

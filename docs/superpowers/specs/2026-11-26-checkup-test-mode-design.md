@@ -80,7 +80,8 @@ No diagnosis or fall prediction shown to the patient; no automatic plan change; 
   physio report (it may still be shown as practice) and the failure is reported.
 - **30-second sit-to-stand:** no public reference; counts checked on the team's own recordings later; until then labelled
   "not validated" in the report.
-- **Later (design ready, needs people):** (A) three team members in their 20s, two of them timing with stopwatches; (B) 20+ adults
+- **Later (design ready, needs people):** (A) three team members in their 20s, two of them timing with stopwatches (protocol and pass rule fixed 2026-11-28, before any trial:
+  `docs/checkup-stopwatch-study/README.md`; a test is marked validated only if it passes there too); (B) 20+ adults
   incl. older people, timed by a physiotherapist, under the ethics approval being prepared.
 
 ## Ethics and privacy (built in)

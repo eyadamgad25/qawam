@@ -56,6 +56,30 @@ def test_count_exact_counts_stand_ups_between_the_marks_only():
     assert c.count_exact(ups, ref) == 0.5
 
 
+def test_stopwatch_study_scores_each_test_against_the_mean_of_two_stopwatches(tmp_path):
+    lines = ["trial,date,person,test,pace,app,rater_a,rater_b,notes"]
+    for k in range(18):
+        ref = 6.0 + k  # spread of paces
+        lines.append(f"{k},2026-11-29,P{k % 3 + 1},sts5,normal,{ref + 0.1:.1f},{ref - 0.1:.1f},{ref + 0.1:.1f},")
+        lines.append(f"{k},2026-11-29,P{k % 3 + 1},tug,normal,{'' if k < 4 else ref},{ref},{ref},no result")
+        a, b = (12, 13) if k == 0 else (12, 12)  # trial 0: the raters disagree
+        lines.append(f"{k},2026-11-29,P{k % 3 + 1},sts30,normal,{11 if k == 1 else 12},{a},{b},")
+    log = tmp_path / "log.csv"
+    log.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    out = c.stopwatch(log)
+    assert out["sts5"]["mae_s"] == 0.1 and out["sts5"]["passes"]
+    assert out["tug"]["app_result_rate"] == round(14 / 18, 3) and not out["tug"]["passes"]  # 4 missing results count
+    assert out["sts30"]["rater_disagreements"] == 1
+    assert out["sts30"]["count_exact"] == round(16 / 17, 3) and out["sts30"]["passes"]
+
+
+def test_stopwatch_study_needs_three_people_and_fifteen_trials(tmp_path):
+    rows = [f"{k},2026-11-29,P1,sts5,normal,{6 + k},{6 + k},{6 + k}," for k in range(20)]
+    log = tmp_path / "log.csv"
+    log.write_text("trial,date,person,test,pace,app,rater_a,rater_b,notes\n" + "\n".join(rows) + "\n", encoding="utf-8")
+    assert not c.stopwatch(log)["sts5"]["passes"]
+
+
 def test_kinect_front_view_becomes_a_side_view_with_the_hip_above_the_ankle(tmp_path):
     folder = tmp_path / "skel"
     folder.mkdir()

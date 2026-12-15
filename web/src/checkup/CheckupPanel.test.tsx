@@ -36,6 +36,7 @@ describe('CheckupPanel', () => {
     render(<CheckupPanel />);
     fireEvent.click(screen.getByRole('button', { name: /Start camera|شغّل الكاميرا/ }));
     expect(speak).toHaveBeenCalledTimes(1); // synchronous: jsdom has no camera, so nothing after the await runs
+    expect(speak.mock.calls[0]?.[0].text).toMatch(/عند كلمة ابدأ|hear "go"/); // the instruction comes before "go"
     vi.unstubAllGlobals();
   });
 

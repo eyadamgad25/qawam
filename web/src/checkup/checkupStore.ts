@@ -4,7 +4,8 @@
  */
 import type { CheckupKind } from './checkupTiming';
 
-export const CHECKUP_ENGINE_VERSION = 'checkup-2026-11-26';
+// 2026-12-15: "go" is one word (instructions moved before the countdown), so live times before this are not comparable
+export const CHECKUP_ENGINE_VERSION = 'checkup-2026-12-15';
 
 export interface StoredCheckup {
   id: string;

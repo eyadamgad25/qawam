@@ -36,4 +36,6 @@ Open LLM as labeller (Qwen2.5-7B-Instruct, same 300 titles; `docs/experiments.md
 
 Fit3D (external, 8 new people, 4 new cameras, Vicon truth; `docs/experiments.md` 2026-11-03), shipped view rule not refitted: knee packs silent on all 608 diagonal-view units (speaking would be wrong on 70%), 0 false cues; shoulder abduction speaks on 74% with false-cue rate 0.34 (95% upper 0.41), above target; learned gate certifies nothing (stays silent).
 
+MoVi (external, 83 new people, jumping jacks, front and side camera, motion-capture truth; `docs/experiments.md` 2026-12-15): arm-shortening gate fails its pre-registered rule (23 / 321 wrong, by-person upper bound 0.116), not shipped. Comparison row, shipped view rule not refitted: 9 / 298 wrong (95% upper 0.052, by person 0.071), silent on all 313 side-view units. No in-between angles, so shoulder-abduction cues stay off.
+
 Sealed test split: do not access until `--final`. Log every access in `docs/experiments.md`.

@@ -65,7 +65,7 @@ Each slide has three parts:
   - **Liao:** one model for everyone, healthy people simulating errors, no live feedback.
 
 ### 12. Existing solutions
-- **Say:** "Camera coaching exists. What nobody reports is when their coach should stay silent, and few use the patient's own reference."
+- **Say:** "Camera coaching exists, and a Czech team published a personal template in June 2026. What we add is the combination: a coach tested on when to stay silent, that tells the physio what it could not judge, offline and in Arabic."
 - **If asked about Limb (Abu Dhabi):** they are closest to us: Arabic, camera feedback, physio report. Our difference is a published wrong-cue rate and a reference recorded by the physio for this patient.
 
 ### 13. Our contribution

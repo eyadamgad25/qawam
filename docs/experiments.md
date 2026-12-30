@@ -4,6 +4,50 @@ Append-only. Newest entry at the top. Record what was run, on what data, and the
 
 ---
 
+## 2026-12-15 — Arm-shortening gate on MoVi: fails its rule, and adds nothing over the facing-the-camera rule
+
+- **Run:** `notebooks/movi_full_kaggle.ipynb`, private Kaggle version 1, scored once with the rule in the entry below. 171 videos, no technical failures. 83 people scored, 620 units. Left out: person 1 (trial), 7 and 14 (no video), 44 (a joint missing in 6% of frames), 4, 12 and 60 (fewer than 2 repetitions). Trunk joints sit 8 px (front) and 16 px (side) from the true ones (median), no video over 50 px.
+
+| Check (620 units, 322 wrong) | Speaks on | Wrong when it speaks | Exact 95% upper | By-person upper | Rule |
+| --- | --- | --- | --- | --- | --- |
+| Always speak | 100% | 322 / 620 (52%) | 0.553 | 0.540 | fail |
+| **Arm shortening** (the one under test) | 52% | 23 / 321 (7.2%) | 0.09999 | **0.116** | **fail** |
+| Facing the camera, cut-off already in the app (REHAB24-6) | 48% | 9 / 298 (3.0%) | 0.052 | 0.071 | meets it |
+| Facing the camera, cut-off chosen on the other people | 52% | 22 / 320 (6.9%) | 0.097 | 0.119 | fail |
+
+- **By camera:** front view wrong on 9 / 307 (2.9%, 95% upper 0.051); side view wrong on 313 / 313. Arm shortening let 14 side-view units through, all wrong.
+- **AUROC:** arm shortening 0.981, facing the camera 0.988. Both tell front from side almost perfectly.
+- **Why it fails anyway:** the cut-off is chosen to speak as often as the 10% limit allows, so it loosens until some side views get in. The same procedure fails the facing-the-camera signal too. This explains the result; it is not a reason to choose another cut-off on these units.
+- **Decision:** arm shortening is not added to the app and shoulder cues stay off. The existing view rule did better on the same units.
+- **What else it shows:** the app's view rule, not refitted, held on 83 new people when the choice is straight front or straight side. It is a comparison row, not the pre-registered test, and it does not bring cues back: at Fit3D's in-between angles the same rule let through 34% wrong cues, and MoVi has no such angles.
+- **Limits:** healthy people, fast jumping jacks, two camera positions, 10 deg tolerance after a one-rep calibration.
+- **For the parked Fit3D plan:** it uses the same cut-off procedure, so it can fail the same way. Any change to it has to be written down before that data is opened.
+
+## 2026-12-15 — MoVi trial on one person, and the rule for scoring everyone else
+
+- **Trial:** `notebooks/movi_trial_kaggle.ipynb`, private Kaggle notebook, person 1, round F, jumping jacks (105 video frames, 3 repetitions). MoVi (doi 10.5683/SP2/JRHDRN) is non-commercial and may not be shared; files went to Kaggle's temporary disk only. One person: this checks the files and the method, it is not an accuracy result.
+- **Alignment:** joint centres from motion capture, projected into the video, sit 8-13 px (median per joint) from MediaPipe's in the front camera (PG1). In the side camera (PG2) the arm nearer the camera is 7-14 px away and the hidden one 20-50 px. Left and right agree. MediaPipe runs 1 frame (33 ms) late in both cameras, most likely its own smoothing; the app has the same delay, so it is not corrected.
+- **Arm angle, before calibration:** true range about 10 to 120 deg. Median error front 6.1 (left) and 7.4 deg (right); side 51.3 and 42.4 deg. So the side camera gives plenty of wrong angles for a gate to refuse.
+- **Mistake found and fixed:** the first run read `jointsTranslation_v3d`, which is relative to the parent joint (joints landed 200-400 px off, true angle only 2-38 deg). `virtualMarkerLocation` holds room coordinates. The first run is discarded.
+
+**Rule for the full run, written before any other person's data was opened:**
+
+- **Data:** everyone with round-F motion capture and at least one of PG1/PG2, except person 1. Jumping jacks only. People with fewer than 2 repetitions, or missing joints, are left out and counted.
+- **Units and signal:** as fixed for Fit3D below: rep x camera x side, first rep is calibration and not scored; wrong = mean error > 10 deg after calibration, or person not detected; signal = arm shortening as defined on 2026-11-03. Cut-off chosen leave-one-person-out on the other people.
+- **Pass (all three):** on held-out spoken units the exact 95% upper bound of the false-cue rate is <= 0.10; the 95% upper bound resampling whole people is also <= 0.10 (reps of one person are not independent); at least 20% of units are spoken.
+- **Details settled before the run:** "missing joints" = any of the six joints used (hips, shoulders, elbows) absent in more than 5% of the jumping-jack frames. Cut-off = the one that speaks most while its exact 95% upper bound on the other people is <= 0.10, as on 2026-11-03. The by-person bound is the upper end of the 95% interval from resampling people. Undetected units are never spoken and stay in the 20% denominator. If more than 10 people fail for technical reasons (download, unreadable file), nothing is scored until that is fixed. Code: `ml/eval/movi_gate_eval.py`; on the old Fit3D units it gives back the 2026-11-03 numbers (212 units, 63 wrong, AUROC 0.748, 4 / 42 and 9 / 85).
+- **Always reported:** each camera on its own, and the simple facing-the-camera rule (frontalness) on the same units. If that rule does as well, arm shortening has added nothing here.
+- **What a pass means:** arm shortening separates front from side views on many new people. It does **not** switch shoulder cues back on: the failures that switched them off were at Fit3D's in-between angles, which MoVi's two cameras do not cover, and jumping jacks are faster than physiotherapy raises. Cues return only if the Fit3D plan below (or another in-between-angle test) passes too.
+- **Fail:** cues stay off, result reported, no second attempt on these units.
+
+## 2026-12-15 — Plan, fixed before extraction: certify the arm-shortening gate on Fit3D's other arm exercises
+
+- **Why:** the 2026-11-03 arm-shortening result (AUROC 0.75) was found on the 212 side-lateral-raise units, the same units used to pick the signal, and was too small to certify (95% upper bound 0.18). This is the independent test it needs.
+- **Status, 2026-12-15:** parked, not run. The archive download kept failing, so none of this data has been seen and the rules below still stand. MoVi (jumping jacks, motion capture, front and side cameras) is the proposed replacement; it needs its own rules written here before any of it is scored.
+- **Data (not yet looked at):** Fit3D training set, 8 people (s03-s11), 4 cameras, exercises whose main motion is arm elevation: `dumbbell_scaptions`, `w_raise`, `overhead_trap_raises`, `dumbbell_overhead_shoulder_press`, `neutral_overhead_shoulder_press`, scored with the shoulder-abduction pack's angle (trunk to upper arm). Side lateral raises are **not** used here. Curls, rows and band pull-aparts are left out: the shoulder barely moves or moves out of this angle's plane.
+- **Fixed now:** units = rep x camera x side as in `fit3d_gate_eval.py`; wrong = mean error > 10 deg after one-rep calibration; signal = arm shortening exactly as defined on 2026-11-03; cut-off chosen leave-one-person-out as before.
+- **Pass:** false-cue rate on the spoken units with an exact 95% upper bound <= 0.10, and at least 20% of units spoken. **Pass** → shoulder-abduction cues may come back, gated by arm shortening, still labelled not reviewed by a physiotherapist. **Fail** → cues stay off, result reported, no second attempt on these units.
+
 ## 2026-11-26 — An open LLM as labeller for the pain check: fails its gate, stopped before training
 
 - **Rules, written before any LLM output:** `docs/superpowers/specs/2026-11-26-llm-pain-labels-design.md`. **Commands:** `notebooks/pain_llm_labels_kaggle.ipynb` run 1 on Kaggle (GPU T4 x2), then `py -3.14 ml\pain\llm_gate.py <llm scores>` (run once).

@@ -76,6 +76,12 @@ ACTION_PACKS = (
     ("lateral_raise", "upper-limb.shoulder-abduction"),
     ("side_raise", "upper-limb.shoulder-abduction"),
     ("front_raise", "upper-limb.shoulder-flexion"),
+    # arm-elevation exercises for the arm-shortening certification (docs/experiments.md 2026-12-15)
+    ("scaptions", "upper-limb.shoulder-abduction"),
+    ("w_raise", "upper-limb.shoulder-abduction"),
+    ("trap_raises", "upper-limb.shoulder-abduction"),
+    ("overhead_shoulder_press", "upper-limb.shoulder-abduction"),
+    ("jumping_jack", "upper-limb.shoulder-abduction"),  # MoVi, scored by movi_gate_eval.py
 )
 
 
@@ -138,6 +144,15 @@ def gt_side_swapped(videos: Sequence[Mapping[str, Any]]) -> bool:
 # ------------------------------------------------------------------- units
 
 
+def arm_lengths(marks: np.ndarray, side: str) -> np.ndarray:
+    """2D upper arm (shoulder to elbow) divided by torso length, per frame."""
+    at = lambda name: marks[:, MEDIAPIPE_INDEX[name], :2]  # noqa: E731
+    torso = (at("LEFT_SHOULDER") + at("RIGHT_SHOULDER") - at("LEFT_HIP") - at("RIGHT_HIP")) / 2
+    arm = at(f"{side.upper()}_ELBOW") - at(f"{side.upper()}_SHOULDER")
+    with np.errstate(invalid="ignore", divide="ignore"):
+        return np.linalg.norm(arm, axis=1) / np.linalg.norm(torso, axis=1)
+
+
 def segment_on_truth(curve: np.ndarray) -> list[tuple[int, int]]:
     """App-style rep segmentation on the motion-capture angle (flipped if the rest pose is the high end)."""
     finite = np.where(np.isfinite(curve), curve, np.nanmedian(curve))
@@ -159,14 +174,16 @@ def build_units(videos: Sequence[Mapping[str, Any]], swap: bool) -> list[dict[st
             resolved = resolve_pack(packs[pack_id], side)
             gt_curve, mp_curve = truth_curve(video["gt3d"], resolved, swap), angle_curves(mp_pts, resolved)
             reps = segment_on_truth(gt_curve)
-            offset = None
+            arm = arm_lengths(video["marks"], side)
+            offset = longest_arm = None
             for index, (a, b) in enumerate(reps):
                 diff = mp_curve[a : b + 1] - gt_curve[a : b + 1]
                 seen = np.isfinite(diff)
                 features = rep_features(video["marks"][a : b + 1], resolved)
                 detected = features["detect_rate"] >= MIN_DETECTION and seen.mean() >= MIN_DETECTION
                 if index == 0:
-                    offset = float(np.mean(diff[seen])) if detected else None
+                    if detected:
+                        offset, longest_arm = float(np.mean(diff[seen])), float(np.nanmax(arm[a : b + 1]))
                     continue  # the calibration rep is never scored
                 error = float(np.mean(np.abs(diff[seen] - offset))) if detected and offset is not None else None
                 units.append({
@@ -179,6 +196,8 @@ def build_units(videos: Sequence[Mapping[str, Any]], swap: bool) -> list[dict[st
                     "detected": int(detected and offset is not None),
                     "error_deg": None if error is None else round(error, 3),
                     "wrong": int(error is None or error > TOLERANCE_DEG),
+                    # arm shortening (docs/experiments.md 2026-11-03): low = the arm points towards the camera
+                    "arm_short": None if error is None else float(np.nanmin(arm[a : b + 1]) / longest_arm),
                     **{k: round(v, 5) for k, v in features.items()},
                 })
     return units

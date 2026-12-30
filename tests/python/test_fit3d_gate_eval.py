@@ -62,6 +62,10 @@ def test_action_names_map_to_packs():
     assert fit3d.pack_for_action("dumbbell_reverse_lunge") == "lower-limb.lunge"
     assert fit3d.pack_for_action("side_lateral_raise") == "upper-limb.shoulder-abduction"
     assert fit3d.pack_for_action("pushup") is None
+    assert fit3d.pack_for_action("dumbbell_scaptions") == "upper-limb.shoulder-abduction"
+    assert fit3d.pack_for_action("neutral_overhead_shoulder_press") == "upper-limb.shoulder-abduction"
+    assert fit3d.pack_for_action("band_pull_apart") is None
+    assert fit3d.pack_for_action("dumbbell_biceps_curls") is None
 
 
 def test_shipped_rule_speaks_side_on_and_refuses_front_view(tmp_path):

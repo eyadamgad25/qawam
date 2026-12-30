@@ -155,7 +155,7 @@ export default function App() {
       {/* Panels stay mounted so a recorded reference or camera session survives a tab switch. */}
       <main className="page-shell">
         <div hidden={tab !== 'exercise'}>
-          <ExerciseCoach />
+          <ExerciseCoach onOpenPainCheck={() => setTab('pain')} />
         </div>
 
         <div hidden={tab !== 'checkup'}>

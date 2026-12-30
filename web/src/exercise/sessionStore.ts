@@ -46,6 +46,8 @@ export interface StoredSession {
   toleranceDeg: number;
   referenceRangeDeg: number;
   goniometerDeg: number | null;
+  /** home plan this set was done for; absent = tried outside a plan */
+  planId?: string;
   reps: StoredRep[];
 }
 
@@ -56,6 +58,26 @@ export interface SessionStats {
   postureIssues: number;
   meanRangeDeg: number | null;
   maxRangeDeg: number | null;
+}
+
+const PATIENT_KEY = 'qawam.patient';
+export const DEFAULT_PATIENT = 'مريض تجريبي'; // stored key, not shown translated
+
+/** The patient this phone is set to, as typed. */
+export function readPatient(): string {
+  try {
+    return globalThis.localStorage?.getItem(PATIENT_KEY) || DEFAULT_PATIENT;
+  } catch {
+    return DEFAULT_PATIENT;
+  }
+}
+
+export function writePatient(value: string): void {
+  try {
+    globalThis.localStorage?.setItem(PATIENT_KEY, value);
+  } catch {
+    // optional convenience
+  }
 }
 
 const KEY = 'qawam.sessions.v1';
@@ -84,19 +106,24 @@ export function loadSessions(): StoredSession[] {
   return [...memory];
 }
 
-function writeSessions(sessions: StoredSession[]): void {
+/** false = kept in memory for this page only */
+function writeSessions(sessions: StoredSession[]): boolean {
   memory = [...sessions];
   try {
-    storage()?.setItem(KEY, JSON.stringify(sessions));
+    const store = storage();
+    store?.setItem(KEY, JSON.stringify(sessions));
+    return store !== null;
   } catch {
-    // memory copy still works for this page
+    return false;
   }
 }
 
-export function saveSession(session: StoredSession): void {
-  writeSessions([...loadSessions().filter((s) => s.id !== session.id), session]);
+/** false when the phone did not store it, so the screen can say so. */
+export function saveSession(session: StoredSession): boolean {
+  return writeSessions([...loadSessions().filter((s) => s.id !== session.id), session]);
 }
 
+/** Exercise sessions only; deletePatientData (planStore) removes everything. */
 export function deletePatient(patient: string): void {
   writeSessions(loadSessions().filter((s) => s.patient !== patient));
 }

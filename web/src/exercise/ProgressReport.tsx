@@ -1,8 +1,9 @@
 import { tr } from '../i18n';
 import { useState } from 'react';
+import ConfirmButton from './ConfirmButton';
 import { packById, packCopy } from './exercisePack';
+import { deletePatientData, hasPatientData } from './planStore';
 import {
-  deletePatient,
   sessionStats,
   sessionsCsv,
   sessionsFor,
@@ -14,7 +15,13 @@ import {
 
 const PHONE_KEY = 'qawam.physioPhone';
 
-function readPhone(): string {
+/** Prints one of the two report pages; the print styles hide the other. */
+export function printReport(page: 'weekly' | 'exercise'): void {
+  document.body.dataset.print = page;
+  window.print();
+}
+
+export function readPhone(): string {
   try {
     return globalThis.localStorage?.getItem(PHONE_KEY) ?? '';
   } catch {
@@ -124,15 +131,16 @@ export default function ProgressReport({
   patient,
   packId,
   refreshKey,
+  onDeleted,
 }: {
   patient: string;
   packId: string;
   refreshKey: number;
+  onDeleted?: () => void;
 }) {
   const [phone, setPhone] = useState(readPhone);
-  const [cleared, setCleared] = useState(0);
+  const [deleteFailed, setDeleteFailed] = useState(false);
   void refreshKey;
-  void cleared;
   const pack = packById(packId);
   const copy = packCopy(pack);
   const sessions = sessionsFor(patient, packId);
@@ -280,7 +288,7 @@ export default function ProgressReport({
             className="secondary-button"
             type="button"
             disabled={sessions.length === 0}
-            onClick={() => window.print()}
+            onClick={() => printReport('exercise')}
           >
             {tr('اطبع التقرير / احفظه PDF', 'Print the report / save as PDF')}
           </button>
@@ -292,18 +300,30 @@ export default function ProgressReport({
           >
             {tr('تنزيل البيانات (CSV)', 'Download the data (CSV)')}
           </button>
-          <button
-            className="secondary-button danger"
-            type="button"
-            disabled={sessions.length === 0}
-            onClick={() => {
-              deletePatient(patient);
-              setCleared((n) => n + 1);
+          <ConfirmButton
+            label={tr('امسح بيانات هذا المريض', 'Delete this patient’s data')}
+            question={tr(
+              `سيُمسح من هذا الموبايل كل ما يخص ${patient}: الخطط والجلسات والألم والإجابات ونتائج الفحص الدوري. لا يمكن التراجع.`,
+              `Everything about ${patient} will be deleted from this phone: plans, sessions, pain scores, answers and check-up results. This cannot be undone.`,
+            )}
+            disabled={!hasPatientData(patient)}
+            onConfirm={() => {
+              const deleted = deletePatientData(patient);
+              setDeleteFailed(!deleted);
+              if (deleted) {
+                onDeleted?.();
+              }
             }}
-          >
-            {tr('امسح بيانات هذا المريض', 'Delete this patient’s data')}
-          </button>
+          />
         </div>
+        {deleteFailed && (
+          <p className="pose-error" role="alert">
+            {tr(
+              'لم يمسح الموبايل كل البيانات. امسح بيانات الموقع من إعدادات المتصفح.',
+              'The phone did not delete everything. Clear this site’s data in the browser settings.',
+            )}
+          </p>
+        )}
         <details>
           <summary>
             {tr('نص الملخص الذي سيُرسل', 'Summary text that will be sent')}

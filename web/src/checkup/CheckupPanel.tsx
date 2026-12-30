@@ -8,6 +8,7 @@ import { drawPoseOverlay } from '../LocalVideoPoseDemo';
 import { tr } from '../i18n';
 import { hasVoiceForLanguage, speakAr, spokenNumber } from '../exercise/liveCoach';
 import type { PoseFrame } from '../exercise/poseFrames';
+import { DEFAULT_PATIENT, readPatient } from '../exercise/sessionStore';
 import { detectCurrentFrame, loadLandmarker } from '../exercise/videoPose';
 import {
   analyseCheckup,
@@ -103,15 +104,6 @@ export const REASON_COPY: Readonly<Record<NoResultReason, [string, string]>> = {
   ],
 };
 
-const PATIENT_KEY = 'qawam.patient';
-function readPatient(): string {
-  try {
-    return globalThis.localStorage?.getItem(PATIENT_KEY) || 'مريض تجريبي';
-  } catch {
-    return 'مريض تجريبي';
-  }
-}
-
 type Phase = 'idle' | 'countdown' | 'testing' | 'done';
 
 export function resultText(result: CheckupResult): string {
@@ -133,7 +125,8 @@ export function resultText(result: CheckupResult): string {
 
 export default function CheckupPanel() {
   const [kind, setKind] = useState<CheckupKind>('sts5');
-  const [patient] = useState(readPatient);
+  // read on every render: the name can change on the exercise tab while this panel stays mounted
+  const patient = readPatient().trim() || DEFAULT_PATIENT;
   const [refresh, setRefresh] = useState(0);
   const copy = TEST_COPY[kind];
   void refresh;

@@ -283,6 +283,17 @@ export default function LiveCamera(props: Props) {
 
   useEffect(
     () => () => {
+      // closed in the middle of a set: keep the reps already counted
+      const current = propsRef.current;
+      const counted = [...(coachRef.current?.reps ?? [])];
+      if (
+        phaseRef.current === 'recording' &&
+        current.mode === 'home' &&
+        counted.length > 0
+      ) {
+        phaseRef.current = 'done';
+        current.onSessionComplete?.(counted);
+      }
       timersRef.current.forEach((id) => window.clearTimeout(id));
       streamRef.current?.getTracks().forEach((track) => track.stop());
     },
@@ -463,7 +474,16 @@ export default function LiveCamera(props: Props) {
             </button>
           </>
         ) : (
-          <button className="secondary-button" type="button" onClick={stopCamera}>
+          <button
+            className="secondary-button"
+            type="button"
+            onClick={() => {
+              if (isHome) {
+                finish(); // saves a set stopped half-way; does nothing when not recording
+              }
+              stopCamera();
+            }}
+          >
             {tr('أوقف الكاميرا', 'Stop camera')}
           </button>
         )}

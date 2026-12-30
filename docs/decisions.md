@@ -4,6 +4,14 @@ Append-only. Newest entry at the top. Each entry: date, task, decision, alternat
 
 ---
 
+## 2026-12-30 — Home plan and weekly report live on the patient's phone
+
+- **Decision (project owner):** the physio saves the reference and plan on the patient's phone; the app keeps daily pain scores and builds a weekly page showing plan, camera count and the patient's own count side by side. It gives facts only and never changes the plan. Spec: `docs/superpowers/specs/2026-12-30-home-plan-weekly-report-design.md`.
+- **Alternatives:** the same plus a report file for the physio (can be added on this data later); the clinic server now (planned for semester 2).
+- **Trade-off:** quick, offline and private, but the physio sees one patient at a time and a lost phone loses the history. On an iPhone the app must be on the home screen *before* the reference is recorded, because Safari and the home-screen app do not share storage.
+- **Unreviewed values:** the 2-point pain rise (Farrar 2001) was measured for improvement; using it for worsening is our assumption. No pain limit is suggested.
+- **Reverse:** remove the three screens; plans, pain scores and answers are in their own storage keys, and older sessions are unchanged.
+
 ## 2026-11-25 — The retrained pain model goes into the demo, behind a note that states its errors
 
 - **Decision (project owner):** use the best model available, the one retrained on Shifaa titles, and show a note before use. The pain check is disabled until the person accepts a note giving its measured misses (6 of 26 on bone and muscle titles, 8 of 94 overall) and false alarms (29 of 156), that no clinician reviewed it, and to call 123 instead for chest pain, trouble breathing or fainting. The note stays visible and the numbers live in `PAIN_TEST` (`web/src/painModel.ts`), to be changed only with a new test.
